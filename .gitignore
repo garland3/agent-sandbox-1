@@ -1,0 +1,13 @@
+# Real config & allowlist (the *.example.* files are the templates)
+config.toml
+allowlist.txt
+
+# Never commit secrets
+*.key
+*.pem
+.env
+.env.*
+
+# Runtime artifacts
+*.log
+scratch/

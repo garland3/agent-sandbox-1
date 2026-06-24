@@ -1,0 +1,25 @@
+# Egress allowlist — one domain per line.
+#
+# A line starting with "." matches the domain and all subdomains (Squid dstdomain
+# semantics): ".github.com" matches github.com, api.github.com, codeload.github.com.
+# A bare host matches only that exact host.
+#
+# Comments (#) and blank lines are ignored. The LLM endpoint is allowed automatically
+# based on config.toml — you do NOT need to list it here.
+#
+# Keep this file small and reviewed: every line is a hole in the sandbox.
+
+# --- source control ---
+.github.com
+.githubusercontent.com
+
+# --- python ---
+.pypi.org
+.pythonhosted.org
+
+# --- node ---
+registry.npmjs.org
+
+# --- linux packages (uncomment if the agent needs to dnf/microdnf at runtime) ---
+# .fedoraproject.org
+# cdn.redhat.com

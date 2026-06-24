@@ -1,0 +1,12 @@
+# nginx LLM key-injection proxy on a RHEL base (UBI 9).
+FROM registry.access.redhat.com/ubi9/ubi:latest
+
+RUN dnf -y install nginx \
+ && dnf clean all \
+ && rm -rf /var/cache/dnf
+
+# The effective config is rendered from nginx.conf.template at launch and bind-mounted
+# over /etc/nginx/nginx.conf, so nothing config-related is baked in here.
+
+EXPOSE 8080
+ENTRYPOINT ["nginx", "-g", "daemon off;"]

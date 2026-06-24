@@ -1,0 +1,79 @@
+# secure-agent-setup configuration
+#
+# Copy to `config.toml` (gitignored) and edit. The launcher looks for `config.toml`
+# in the current directory first, then falls back to the one next to this file.
+#
+# SECRETS DO NOT GO HERE. API keys are read from the environment at launch and handed
+# only to the proxy container. See each backend's `key_env` below.
+
+[agent]
+# Which agent harness to run: claude-code | codex | opencode | cline
+type = "claude-code"
+
+# Command run inside the agent container. Empty = the image's default entrypoint
+# (usually drops you into the agent's interactive TUI). Override to run headless, e.g.
+# command = "claude -p 'fix the failing test' --output-format json"
+command = ""
+
+[mounts]
+# The current working directory is ALWAYS mounted at /workspace. These are EXTRA dirs,
+# opt-in only. Absolute paths or ~ allowed. Each is mounted read-write under /mnt/<name>
+# unless read_only = true.
+include_extra = []
+# include_extra = ["~/shared/datasets", "/opt/reference"]
+
+# Mount the workspace read-only (agent can read your code but not modify it).
+read_only = false
+
+[llm]
+# Which backend nginx forwards LLM calls to: internal | openai | azure | bedrock
+# "internal" is the common enterprise case (an OpenAI-compatible gateway such as a
+# LiteLLM proxy server).
+backend = "internal"
+
+# Model/deployment name passed through to the agent.
+model = "gpt-4o"
+
+# --- per-backend settings; only the selected `backend` block is used ---
+
+[llm.azure]
+# https://<resource>.openai.azure.com
+endpoint    = "https://my-resource.openai.azure.com"
+api_version = "2024-06-01"
+# Name of the ENV VAR holding the key (not the key itself).
+key_env     = "AZURE_OPENAI_API_KEY"
+
+[llm.openai]
+endpoint = "https://api.openai.com"
+key_env  = "OPENAI_API_KEY"
+
+[llm.internal]
+# Any OpenAI-compatible internal gateway — e.g. a LiteLLM proxy server. The agent calls
+# /v1/chat/completions on the proxy; nginx forwards here and injects the key below.
+endpoint  = "https://litellm.corp.internal"
+key_env   = "INTERNAL_LLM_KEY"        # LiteLLM master key or a virtual key
+# Header used to pass the key. "bearer" => Authorization: Bearer <key> (LiteLLM default);
+# or a literal header name like "api-key".
+auth_style = "bearer"
+
+[llm.bedrock]
+# Bedrock uses SigV4 signing, not a static key — handled by the aws-sigv4-proxy sidecar.
+# Credentials come from the standard AWS env vars / instance role on the HOST and are
+# passed only to the sidecar. (Sidecar wiring is a TODO — see proxy/sigv4/README.md.)
+region = "us-east-1"
+
+[egress]
+# Plain-text allowlist, one domain per line (wildcards like .github.com allowed).
+# Path is relative to the config file. See allowlist.example.txt.
+allowlist_file = "allowlist.txt"
+
+# Hard lock: ignore the allowlist file and permit ONLY the selected LLM endpoint.
+# Nothing else — no github, no pip, no npm. Maximum-isolation mode.
+allow_llm_only = false
+
+[runtime]
+# Container runtime. "auto" picks podman, then docker. Force with "podman" | "docker".
+engine = "auto"
+
+# Run the agent as this non-root user inside the container.
+user = "agent"

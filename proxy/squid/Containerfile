@@ -1,0 +1,18 @@
+# Squid egress proxy on a RHEL base (UBI 9).
+FROM registry.access.redhat.com/ubi9/ubi:latest
+
+# Squid ships in the ubi9 AppStream repo. If your build host can't see it, point at
+# your internal mirror instead.
+RUN dnf -y install squid \
+ && dnf clean all \
+ && rm -rf /var/cache/dnf
+
+# Config is static; the allowlist is bind-mounted at runtime.
+COPY squid.conf /etc/squid/squid.conf
+
+# Initialize cache dirs (even though caching is denied, squid expects the swap state).
+RUN squid -z 2>/dev/null || true
+
+EXPOSE 3128
+USER squid
+ENTRYPOINT ["squid", "-N", "-d", "1", "-f", "/etc/squid/squid.conf"]

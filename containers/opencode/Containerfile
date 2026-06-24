@@ -1,0 +1,10 @@
+# opencode agent (templated from claude-code). OpenAI-compatible; uses OPENAI_BASE_URL
+# = http://nginx:8080/v1 set by the launcher.
+FROM localhost/agent-sandbox/base:latest
+
+USER root
+RUN npm install -g opencode-ai \
+ && npm cache clean --force
+USER agent
+
+ENTRYPOINT ["opencode"]

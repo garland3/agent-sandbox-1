@@ -1,0 +1,49 @@
+# LLM key-injection reverse proxy.
+#
+# scripts/launch.sh renders this template (sed-substituting the @@TOKENS@@ from
+# config.toml + the secret env var) into a 0600 file and bind-mounts it. The agent
+# points its OpenAI base_url at http://<proxy>:8080 and never sees the key.
+#
+# Tokens:
+#   @@UPSTREAM@@          e.g. https://llm.corp.internal   (scheme://host[:port])
+#   @@UPSTREAM_HOST@@     e.g. llm.corp.internal           (Host header / SNI)
+#   @@AUTH_HEADER_NAME@@  e.g. Authorization  | api-key
+#   @@AUTH_HEADER_VALUE@@ e.g. Bearer sk-...   | sk-...
+
+worker_processes 1;
+events { worker_connections 256; }
+
+http {
+    access_log /dev/stdout;
+    error_log  /dev/stderr;
+
+    server {
+        listen 8080;
+
+        # Big LLM responses / streaming.
+        proxy_http_version 1.1;
+        proxy_buffering off;
+        proxy_read_timeout 600s;
+        client_max_body_size 50m;
+
+        location / {
+            # No trailing URI => nginx forwards the agent's original request path.
+            # Literal upstream => resolved at config load via the container's resolver.
+            proxy_pass @@UPSTREAM@@;
+
+            proxy_set_header Host "@@UPSTREAM_HOST@@";
+            proxy_ssl_server_name on;
+            proxy_ssl_name "@@UPSTREAM_HOST@@";
+
+            # The whole point: inject the credential here, strip anything the agent sent.
+            proxy_set_header @@AUTH_HEADER_NAME@@ "@@AUTH_HEADER_VALUE@@";
+
+            # Don't forward the agent's own attempt at an auth header (defense in depth).
+            proxy_set_header X-Forwarded-For "";
+        }
+
+        location = /_healthz {
+            return 200 "ok\n";
+        }
+    }
+}

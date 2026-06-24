@@ -1,0 +1,10 @@
+# codex agent (templated from claude-code). LLM traffic goes through nginx; the
+# launcher sets OPENAI_BASE_URL=http://nginx:8080/v1 + a dummy OPENAI_API_KEY.
+FROM localhost/agent-sandbox/base:latest
+
+USER root
+RUN npm install -g @openai/codex \
+ && npm cache clean --force
+USER agent
+
+ENTRYPOINT ["codex"]

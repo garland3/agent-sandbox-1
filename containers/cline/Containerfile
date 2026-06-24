@@ -1,0 +1,14 @@
+# cline agent (templated from claude-code).
+#
+# NOTE: cline is primarily a VS Code extension. Headless/CLI use in a container needs
+# its standalone runner; the exact install differs by cline version. This is a STUB —
+# adjust the install line to match the cline CLI distribution you standardize on.
+FROM localhost/agent-sandbox/base:latest
+
+USER root
+# TODO: replace with the real cline CLI install for your environment, e.g.
+#   RUN npm install -g @cline/cli
+RUN echo "cline install is a stub — see this Containerfile" > /etc/cline-stub
+USER agent
+
+ENTRYPOINT ["bash"]

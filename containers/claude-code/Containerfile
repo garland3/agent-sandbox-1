@@ -1,0 +1,15 @@
+# claude-code agent — the reference image.
+#
+# LLM traffic is reverse-proxied by nginx, which injects the real key. The launcher
+# sets ANTHROPIC_BASE_URL=http://nginx:8080 and a dummy ANTHROPIC_API_KEY, so the CLI
+# starts without holding a credential. If your gateway is OpenAI-compatible (e.g. a
+# LiteLLM proxy), point claude-code at it via that base URL.
+FROM localhost/agent-sandbox/base:latest
+
+USER root
+RUN npm install -g @anthropic-ai/claude-code \
+ && npm cache clean --force
+USER agent
+
+# Default: interactive claude-code TUI. The launcher can override the command.
+ENTRYPOINT ["claude"]
